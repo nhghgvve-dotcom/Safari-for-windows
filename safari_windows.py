@@ -55,19 +55,25 @@ def start_page(dark=False):
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{{--bg:#f4f4f7;--card:rgba(255,255,255,.68);--text:#24242a;--muted:#777780;--line:rgba(90,90,110,.15)}}
-:root.dark{{--bg:#19191e;--card:rgba(48,48,57,.72);--text:#f5f5f7;--muted:#aaaab4;--line:rgba(255,255,255,.12)}}
-*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,rgba(135,135,185,.18),transparent 55%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
-main{{width:min(850px,90%);margin:auto;padding:clamp(55px,11vh,110px) 0 60px}}
-header{{text-align:center;margin-bottom:58px}}h1{{font-size:clamp(34px,5vw,48px);letter-spacing:-1.8px;font-weight:650;margin:0 0 10px}}.sub{{color:var(--muted);font-size:15px}}
-h2{{font-size:19px;margin:0 0 18px}}.favorites{{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}}
-.favorite{{text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:20px;min-height:125px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;backdrop-filter:blur(25px);transition:transform .18s,background .18s}}
-.favorite:hover{{transform:translateY(-3px);background:rgba(130,130,150,.2)}}.site-icon{{width:45px;height:45px;border-radius:14px;display:grid;place-items:center;background:rgba(120,120,145,.17);font-size:23px;font-weight:700}}.favorite span{{font-size:13px;font-weight:600}}
-.privacy{{margin-top:48px;padding:23px 25px;background:var(--card);border:1px solid var(--line);border-radius:20px;display:flex;gap:17px;align-items:center;backdrop-filter:blur(25px)}}.shield{{font-size:29px}}.privacy strong{{font-size:15px}}.privacy p{{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}}
-@media(max-width:560px){{.favorites{{grid-template-columns:repeat(2,1fr)}}}}
+:root{{--bg:#f1f2f6;--card:rgba(255,255,255,.58);--text:#202127;--muted:#777b86;--line:rgba(80,85,105,.13)}}
+:root.dark{{--bg:#17181e;--card:rgba(45,47,58,.64);--text:#f5f6fa;--muted:#a5a8b4;--line:rgba(255,255,255,.11)}}
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -8%,rgba(155,169,215,.27),transparent 52%),radial-gradient(ellipse at 85% 70%,rgba(185,177,220,.13),transparent 42%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
+main{{width:min(940px,88%);margin:auto;padding:clamp(48px,9vh,88px) 0 60px}}
+header{{text-align:center;margin-bottom:54px}}h1{{font-size:clamp(35px,5vw,49px);letter-spacing:-2px;font-weight:650;margin:0 0 9px}}.sub{{color:var(--muted);font-size:14px}}
+h2{{font-size:18px;font-weight:650;letter-spacing:-.25px;margin:0 0 17px}}.favorites{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.favorite{{text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:19px;min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;backdrop-filter:blur(32px);box-shadow:0 5px 20px rgba(30,35,55,.035);transition:transform .18s,background .18s}}
+.favorite:hover{{transform:translateY(-2px);background:rgba(140,145,170,.22)}}.site-icon{{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:rgba(125,132,158,.15);font-size:23px;font-weight:700}}.favorite span{{font-size:13px;font-weight:600}}
+.section{{margin-top:40px}}.suggestions{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}.suggestion{{min-height:105px;padding:17px 18px;border-radius:17px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(28px)}}.suggestion strong{{font-size:13px}}.suggestion p{{margin:7px 0 0;color:var(--muted);font-size:12px;line-height:1.5}}
+.privacy{{margin-top:38px;padding:18px 21px;background:var(--card);border:1px solid var(--line);border-radius:18px;display:flex;gap:16px;align-items:center;backdrop-filter:blur(28px)}}.shield{{font-size:27px}}.privacy strong{{font-size:14px}}.privacy p{{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}}
+@media(max-width:650px){{.favorites{{grid-template-columns:repeat(2,1fr)}}.suggestions{{grid-template-columns:1fr}}}}
 </style></head><body><main><header><h1>Good to see you.</h1><div class="sub">Your next destination awaits.</div></header>
 <h2>Favorites</h2><section class="favorites">{cards}</section>
-<section class="privacy"><div class="shield">◈</div><div><strong>Privacy Report</strong><p>This browser does not currently provide Safari's proprietary privacy report or tracking-prevention system.</p></div></section>
+<section class="section"><h2>Suggestions</h2><div class="suggestions">
+<div class="suggestion"><strong>Pick up where you left off</strong><p>Your open tabs and recent pages will appear here as browsing history features are added.</p></div>
+<div class="suggestion"><strong>Explore the web</strong><p>Search for something new or enter a website in the Smart Search field above.</p></div>
+<div class="suggestion"><strong>Made for your browsing</strong><p>Your bookmarks stay saved on this Windows device.</p></div>
+</div></section>
+<section class="privacy"><div class="shield">◈</div><div><strong>Privacy Report</strong><p>Safari-style Start Page design. Apple's proprietary Safari privacy report is not included in this independent browser.</p></div></section>
 </main><script>if("{mode}"==="dark")document.documentElement.classList.add("dark");</script></body></html>"""
 
 
@@ -445,15 +451,15 @@ class SafariBrowser(QMainWindow):
                 background:{bar}; border:0; border-bottom:1px solid {line};
             }}
             QToolButton#toolbarButton {{
-                color:{fg}; background:transparent; border:0;
-                border-radius:10px; padding:5px; font-size:15px;
+                color:{fg}; background:rgba(130,130,150,.055); border:1px solid transparent;
+                border-radius:12px; padding:5px; font-size:15px;
             }}
-            QToolButton#toolbarButton:hover {{ background:rgba(125,125,145,.17); }}
-            QToolButton#toolbarButton:pressed {{ background:rgba(125,125,145,.28); }}
-            QToolButton#toolbarButton:disabled {{ opacity:.42; }}
+            QToolButton#toolbarButton:hover {{ background:rgba(125,125,145,.19); border-color:{line}; }}
+            QToolButton#toolbarButton:pressed {{ background:rgba(125,125,145,.29); }}
+            QToolButton#toolbarButton:disabled {{ color:{muted}; }}
             QLineEdit#address {{
                 background:{field}; color:{fg}; border:1px solid {line};
-                border-radius:17px; padding:9px 18px; font-size:13px;
+                border-radius:19px; padding:10px 20px; font-size:13px;
                 selection-background-color:#8b8b98;
             }}
             QLineEdit#address:focus {{
