@@ -1,7 +1,7 @@
 import sys
 from urllib.parse import quote_plus
 
-from PyQt6.QtCore import Qt, QUrl, QSize, pyqtSignal
+from PyQt6.QtCore import Qt, QUrl, QSize, QEvent
 from PyQt6.QtGui import QColor, QFont, QPalette, QAction
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -74,7 +74,7 @@ class BrowserView(QWebEngineView):
 class SafariBrowser(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.dark = False
+        self.dark = QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
         self.sidebar_open = False
         self.drag_offset = None
         self.setWindowTitle(APP_NAME)
@@ -155,9 +155,12 @@ class SafariBrowser(QMainWindow):
         row.addWidget(self.reload_button)
         self.share_button = self.button("↑", "Share page", self.share_page)
         row.addWidget(self.share_button)
+        self.theme_button = self.button("◐", "Toggle light/dark appearance", self.toggle_theme)
+        row.addWidget(self.theme_button)
         self.new_button = self.button("+", "New tab", self.add_tab)
         row.addWidget(self.new_button)
 
+        self.toolbar.installEventFilter(self)
         self.root_layout.addWidget(self.toolbar)
 
     def build_content(self):
@@ -364,6 +367,20 @@ class SafariBrowser(QMainWindow):
             self.reload_page()
             return
         super().keyPressEvent(event)
+
+    def eventFilter(self, watched, event):
+        if watched is self.toolbar:
+            if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+                self.drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
+                return True
+            if event.type() == QEvent.Type.MouseMove and self.drag_offset is not None:
+                if event.buttons() & Qt.MouseButton.LeftButton and not self.isMaximized():
+                    self.move(event.globalPosition().toPoint() - self.drag_offset)
+                return True
+            if event.type() == QEvent.Type.MouseButtonRelease:
+                self.drag_offset = None
+                return True
+        return super().eventFilter(watched, event)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and event.position().y() < 55:
