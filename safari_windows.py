@@ -99,11 +99,10 @@ class SafariBrowser(QMainWindow):
         super().__init__()
         self.dark = QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
         self.sidebar_open = False
-        self.drag_offset = None
         self.setWindowTitle(APP_NAME)
         self.resize(1440, 900)
         self.setMinimumSize(850, 560)
-        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Window)
+        # Use the native Windows title bar and window controls.
 
         self.profile = QWebEngineProfile.defaultProfile()
         self.profile.downloadRequested.connect(self.download_requested)
@@ -137,24 +136,7 @@ class SafariBrowser(QMainWindow):
         row.setContentsMargins(15, 9, 15, 8)
         row.setSpacing(8)
 
-        lights = QWidget()
-        lights_row = QHBoxLayout(lights)
-        lights_row.setContentsMargins(0, 0, 0, 0)
-        lights_row.setSpacing(8)
-        for color, callback, tip in [
-            ("#ff5f57", self.close, "Close"),
-            ("#febc2e", self.showMinimized, "Minimize"),
-            ("#28c840", self.toggle_maximize, "Maximize"),
-        ]:
-            dot = QPushButton()
-            dot.setFixedSize(13, 13)
-            dot.setToolTip(tip)
-            dot.setCursor(Qt.CursorShape.PointingHandCursor)
-            dot.setStyleSheet(f"background:{color};border:0;border-radius:6px;")
-            dot.clicked.connect(callback)
-            lights_row.addWidget(dot)
-        row.addWidget(lights)
-        row.addSpacing(13)
+        row.addSpacing(4)
 
         self.sidebar_button = self.button("☰", "Show sidebar", self.toggle_sidebar)
         row.addWidget(self.sidebar_button)
@@ -403,34 +385,6 @@ class SafariBrowser(QMainWindow):
             self.reload_page()
             return
         super().keyPressEvent(event)
-
-    def eventFilter(self, watched, event):
-        if watched is self.toolbar:
-            if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-                self.drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
-                return True
-            if event.type() == QEvent.Type.MouseMove and self.drag_offset is not None:
-                if event.buttons() & Qt.MouseButton.LeftButton and not self.isMaximized():
-                    self.move(event.globalPosition().toPoint() - self.drag_offset)
-                return True
-            if event.type() == QEvent.Type.MouseButtonRelease:
-                self.drag_offset = None
-                return True
-        return super().eventFilter(watched, event)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton and event.position().y() < 55:
-            self.drag_offset = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event):
-        if self.drag_offset is not None and event.buttons() & Qt.MouseButton.LeftButton and not self.isMaximized():
-            self.move(event.globalPosition().toPoint() - self.drag_offset)
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event):
-        self.drag_offset = None
-        super().mouseReleaseEvent(event)
 
     def contextMenuEvent(self, event):
         menu = QMenu(self)
