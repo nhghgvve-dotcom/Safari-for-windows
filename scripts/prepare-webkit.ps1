@@ -8,7 +8,8 @@ $ErrorActionPreference = "Stop"
 Write-Host "Safari for Windows — WebKit workspace setup" -ForegroundColor Cyan
 Write-Host "This downloads the upstream WebKit source. It does not download Apple's proprietary Safari app."
 
-$required = @("git", "cmake", "ninja", "python", "ruby", "perl", "clang")
+# These are command names from the current upstream Windows setup guidance.
+$required = @("git", "cmake", "ninja", "python", "ruby", "perl", "clang-cl", "gperf")
 $missing = @()
 foreach ($tool in $required) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
