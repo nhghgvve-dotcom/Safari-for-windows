@@ -24,8 +24,9 @@ def setup_diagnostics():
     sys.excepthook = handle_exception
     return log_path
 
-from PyQt6.QtCore import Qt, QUrl, QSize, QEvent
-from PyQt6.QtGui import QColor, QFont, QPalette, QAction
+from PyQt6.QtCore import Qt, QUrl, QSize, QEvent, QByteArray
+from PyQt6.QtGui import QColor, QFont, QPalette, QAction, QIcon, QPixmap, QPainter
+from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QTabWidget, QToolButton, QLabel, QFrame,
@@ -119,13 +120,28 @@ class SafariBrowser(QMainWindow):
         self.apply_theme()
         self.add_tab()
 
-    def button(self, label, tooltip, callback, width=34):
+    def svg_icon(self, paths, color="#55555d", size=20):
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24"><g fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{paths}</g></svg>'
+        renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+        pixmap = QPixmap(size, size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        renderer.render(painter)
+        painter.end()
+        return QIcon(pixmap)
+
+    def button(self, label, tooltip, callback, width=36, icon=None):
         b = QToolButton()
-        b.setText(label)
+        if icon:
+            b.setIcon(self.svg_icon(icon, "#f5f5f7" if self.dark else "#34343b"))
+            b.setIconSize(QSize(19, 19))
+        else:
+            b.setText(label)
         b.setToolTip(tooltip)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
-        b.setFixedSize(width, 32)
+        b.setFixedSize(width, 34)
         b.setObjectName("toolbarButton")
+        b.setAutoRaise(True)
         b.clicked.connect(callback)
         return b
 
@@ -138,10 +154,10 @@ class SafariBrowser(QMainWindow):
 
         row.addSpacing(4)
 
-        self.sidebar_button = self.button("☰", "Show sidebar", self.toggle_sidebar)
+        self.sidebar_button = self.button("", "Show sidebar", self.toggle_sidebar, icon='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>')
         row.addWidget(self.sidebar_button)
-        self.back_button = self.button("‹", "Back", self.go_back)
-        self.forward_button = self.button("›", "Forward", self.go_forward)
+        self.back_button = self.button("", "Back", self.go_back, icon='<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>')
+        self.forward_button = self.button("", "Forward", self.go_forward, icon='<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>')
         row.addWidget(self.back_button)
         row.addWidget(self.forward_button)
 
@@ -156,13 +172,13 @@ class SafariBrowser(QMainWindow):
         self.address.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         row.addWidget(self.address, 1)
 
-        self.reload_button = self.button("↻", "Reload", self.reload_page)
+        self.reload_button = self.button("", "Reload", self.reload_page, icon='<path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.3-5.7L20 12"/>')
         row.addWidget(self.reload_button)
-        self.share_button = self.button("↑", "Share page", self.share_page)
+        self.share_button = self.button("", "Share page", self.share_page, icon='<path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')
         row.addWidget(self.share_button)
-        self.theme_button = self.button("◐", "Toggle light/dark appearance", self.toggle_theme)
+        self.theme_button = self.button("", "Toggle light/dark appearance", self.toggle_theme, icon='<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/>')
         row.addWidget(self.theme_button)
-        self.new_button = self.button("+", "New tab", self.add_tab)
+        self.new_button = self.button("", "New tab", self.add_tab, icon='<path d="M12 5v14M5 12h14"/>')
         row.addWidget(self.new_button)
 
         self.toolbar.installEventFilter(self)
@@ -348,27 +364,54 @@ class SafariBrowser(QMainWindow):
                 "#e7e7ec", "#242429", "#777780", "#d8d8df"
             )
         self.setStyleSheet(f"""
-            QMainWindow{{background:{bg};color:{fg};}}
-            QFrame#toolbar{{background:{bar};border:0;border-bottom:1px solid {line};}}
-            QToolButton#toolbarButton{{color:{fg};background:transparent;border:0;border-radius:9px;font-size:18px;font-weight:400;}}
-            QToolButton#toolbarButton:hover{{background:rgba(125,125,145,.17);}}
-            QToolButton#toolbarButton:disabled{{color:{muted};}}
-            QLineEdit#address{{background:{field};color:{fg};border:1px solid {line};border-radius:13px;padding:8px 16px;font-size:13px;selection-background-color:#8b8b98;}}
-            QLineEdit#address:focus{{background:{field};border:1px solid #9999a5;}}
-            QTabWidget#tabs::pane{{border:0;background:{bg};}}
-            QTabBar{{background:{bar};qproperty-drawBase:0;}}
-            QTabBar::tab{{background:transparent;color:{muted};padding:8px 18px;margin:5px 3px 4px 3px;border:1px solid transparent;border-radius:10px;min-width:100px;max-width:210px;font-size:12px;}}
-            QTabBar::tab:selected{{background:{field};color:{fg};border:1px solid {line};}}
-            QTabBar::tab:hover:!selected{{background:rgba(130,130,150,.12);color:{fg};}}
-            QTabBar::close-button{{image:none;}}
-            QFrame#sidebar{{background:{panel};border-right:1px solid {line};}}
-            QListWidget{{background:transparent;color:{fg};border:0;outline:0;}}
-            QListWidget::item{{padding:10px;border-radius:9px;}}
-            QListWidget::item:hover{{background:rgba(130,130,150,.16);}}
-            QLabel#status{{background:{panel};color:{muted};border:0;font-size:10px;padding:2px 10px;}}
-            QMenu{{background:{panel};color:{fg};border:1px solid {line};padding:5px;}}
-            QMenu::item{{padding:7px 24px;border-radius:6px;}}
-            QMenu::item:selected{{background:rgba(130,130,150,.2);}}
+            QMainWindow {{ background:{bg}; color:{fg}; }}
+            QWidget {{ font-family:"Segoe UI Variable","Segoe UI",sans-serif; }}
+            QFrame#toolbar {{
+                background:{bar}; border:0; border-bottom:1px solid {line};
+            }}
+            QToolButton#toolbarButton {{
+                color:{fg}; background:transparent; border:0;
+                border-radius:10px; padding:5px; font-size:15px;
+            }}
+            QToolButton#toolbarButton:hover {{ background:rgba(125,125,145,.17); }}
+            QToolButton#toolbarButton:pressed {{ background:rgba(125,125,145,.28); }}
+            QToolButton#toolbarButton:disabled {{ opacity:.42; }}
+            QLineEdit#address {{
+                background:{field}; color:{fg}; border:1px solid {line};
+                border-radius:17px; padding:9px 18px; font-size:13px;
+                selection-background-color:#8b8b98;
+            }}
+            QLineEdit#address:focus {{
+                background:{field}; border:1px solid #a4a4ae;
+            }}
+            QTabWidget#tabs::pane {{ border:0; background:{bg}; }}
+            QTabWidget#tabs {{ background:{bar}; }}
+            QTabBar {{ background:{bar}; qproperty-drawBase:0; }}
+            QTabBar::tab {{
+                background:transparent; color:{muted}; padding:9px 22px;
+                margin:5px 3px 5px 3px; border:1px solid transparent;
+                border-radius:12px; min-width:105px; max-width:230px;
+                font-size:12px;
+            }}
+            QTabBar::tab:selected {{
+                background:{field}; color:{fg}; border:1px solid {line};
+            }}
+            QTabBar::tab:hover:!selected {{
+                background:rgba(130,130,150,.12); color:{fg};
+            }}
+            QFrame#sidebar {{ background:{panel}; border-right:1px solid {line}; }}
+            QListWidget {{
+                background:transparent; color:{fg}; border:0; outline:0;
+            }}
+            QListWidget::item {{ padding:10px 12px; border-radius:9px; }}
+            QListWidget::item:hover {{ background:rgba(130,130,150,.16); }}
+            QLabel#status {{
+                background:{panel}; color:{muted}; border:0;
+                font-size:10px; padding:2px 10px;
+            }}
+            QMenu {{ background:{panel}; color:{fg}; border:1px solid {line}; padding:5px; }}
+            QMenu::item {{ padding:7px 24px; border-radius:6px; }}
+            QMenu::item:selected {{ background:rgba(130,130,150,.2); }}
         """)
         self.toolbar.setFixedHeight(58)
 
