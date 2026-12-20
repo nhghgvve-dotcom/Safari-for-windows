@@ -1,82 +1,60 @@
-# Safari for Windows — WebKit Porting Project
+# Safari for Windows — Browser Prototype
 
-An independent engineering project to bring a WebKit-based browser experience to Windows.
+An independent Windows browser project with a Safari-inspired interface.
 
-> **Important:** This project is not Apple's Safari, does not contain Apple's proprietary Safari application code, and is not affiliated with Apple. The goal is to build against the publicly available WebKit project and develop an independent Windows browser shell.
+> **Important:** This is not Apple's Safari and is not affiliated with Apple. The current runnable GUI prototype uses **PyQt6-WebEngine (Chromium)**. It does not contain Apple's proprietary Safari application or Safari's WebKit browser engine.
 
-## Project direction
+## Current application
 
-We are deliberately **not** using Electron or Chromium as the browser engine.
+The Python prototype is in [`safari_windows.py`](safari_windows.py).
 
-- **Engine:** WebKit (upstream source: https://github.com/WebKit/WebKit)
-- **Target:** 64-bit Windows
-- **Initial milestone:** build and run the upstream WebKit Windows port / MiniBrowser on a Windows development machine.
-- **Later milestone:** develop an independent Windows browser application around supported WebKit APIs, then implement browser features and a Safari 26-inspired interface.
+- Frameless window with macOS-style traffic-light controls
+- Safari-inspired unified address/search field
+- Google search fallback
+- Back, forward, reload, and multiple tabs
+- Page titles and favicons
+- Favorites sidebar
+- Custom Favorites start page
+- Light/dark appearance toggle (initial appearance follows the Qt application palette)
+- Download save dialog
+- Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R, and F5 shortcuts
 
-## Reality check
+The Privacy Report area is an explanatory placeholder. It does not claim to provide Safari's proprietary tracking report or equivalent tracker protection.
 
-Apple's complete Safari application and several Safari-specific services are proprietary. WebKit is open source, but WebKit is not the complete Safari app. A true port therefore means building a new Windows application using WebKit—not copying Apple's private Safari source or redistributing Apple's assets.
+## Run from source
 
-The upstream WebKit documentation describes its Windows port as a development/testing port. It is 64-bit only and uses Cairo for graphics and libcurl for networking. We must validate which embedding APIs and features are usable before promising a production browser.
+Requires 64-bit Windows and Python 3.10 or newer.
+
+```powershell
+py -m pip install -r requirements.txt
+py safari_windows.py
+```
+
+## Build a Windows executable with GitHub Actions
+
+The workflow [Build Safari for Windows](.github/workflows/build-safari-windows.yml) runs on pushes affecting the application or can be started manually from the **Actions** tab using **Run workflow**.
+
+When the workflow succeeds:
+
+1. Open the repository's **Actions** tab.
+2. Select the latest **Build Safari for Windows** run.
+3. Download the `SafariForWindows-Windows` artifact.
+4. Extract the ZIP and launch `SafariForWindows.exe`.
+
+The first launch may take a little longer while Qt WebEngine initializes. The artifact is a portable build folder packaged as a ZIP, not an installer.
+
+## Engine direction
+
+This PyQt6 prototype is a practical GUI milestone, but Qt WebEngine is Chromium-based. It is **not** the WebKit/Safari-engine port originally explored in this repository. The separate upstream WebKit work remains in the WebKit preparation script and Windows build documentation. A future WebKit-backed browser would require a working, supported Windows WebKit embedding solution.
 
 ## Repository contents
 
-- `scripts/prepare-webkit.ps1` — clones or updates the upstream WebKit source into an ignored `upstream/WebKit` folder.
-- [Windows build guide](docs/BUILDING-WINDOWS.md) — follows the current official WebKit build instructions.
-- [Project license](LICENSE) — applies to project-owned code only, not the separately licensed WebKit source.
+- `safari_windows.py` — PyQt6 browser application
+- `requirements.txt` — Python dependencies
+- `.github/workflows/build-safari-windows.yml` — Windows executable build
+- `scripts/prepare-webkit.ps1` — prepares an upstream WebKit checkout
+- [Windows WebKit build guide](docs/BUILDING-WINDOWS.md)
 
-## Upstream references
+## License
 
-- [WebKit source](https://github.com/WebKit/WebKit)
-- [WebKit Windows port build instructions](https://docs.webkit.org/Ports/WindowsPort.html)
-- [WebKit overview and contribution guide](https://docs.webkit.org/)
-
-## Development environment
-
-The upstream Windows instructions currently call for:
-
-- 64-bit Windows
-- Visual Studio with **Desktop development with C++**
-- CMake and Ninja
-- Python 3.11 (the documentation warns about Python 3.12 compatibility)
-- Perl, Ruby, LLVM/Clang, Git, and gperf
-- Windows Developer Mode for symlink support
-
-See [docs/BUILDING-WINDOWS.md](docs/BUILDING-WINDOWS.md) and the upstream Windows port documentation for the current dependency list and commands. Tool requirements can change as WebKit evolves.
-
-## Roadmap
-
-### Phase 0 — Establish the port
-- [x] Create this project repository
-- [x] Document the Windows toolchain and build procedure
-- [x] Add a script to prepare an upstream WebKit checkout
-- [ ] Pin an upstream WebKit revision for reproducible builds
-- [ ] Build upstream WebKit's Windows port
-- [ ] Launch and test MiniBrowser
-
-### Phase 1 — Windows browser shell
-- [ ] Select a supported WebKit embedding approach
-- [ ] Create a native Windows application shell
-- [ ] Connect navigation, loading, history, and back/forward
-- [ ] Add tabs and address/search UI
-
-### Phase 2 — Browser features
-- [ ] Bookmarks and reading list
-- [ ] Downloads
-- [ ] Private windows and profile isolation
-- [ ] Settings and permissions
-- [ ] Security and compatibility testing
-
-### Phase 3 — Interface
-- [ ] Safari 26-inspired layout and interactions
-- [ ] Light and dark appearances
-- [ ] Golden Gate desktop visual integration
-- [ ] Accessibility and keyboard shortcuts
-
-## Licensing
-
-WebKit contains components under multiple open-source licenses. Any WebKit source incorporated or modified in this project must retain its applicable license and notices. The [MIT license](LICENSE) applies only to original code in this repository. Do not copy Apple's proprietary Safari code, icons, fonts, or other assets.
-
-## Status
-
-**Early setup.** No Windows browser executable is produced yet. The first objective is a reproducible build of the upstream WebKit Windows port.
+The repository's license applies only to original project code. PyQt6, Qt WebEngine, Chromium, and WebKit have their own licenses and notices. Do not copy Apple's proprietary Safari code or assets.
