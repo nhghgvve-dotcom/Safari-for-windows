@@ -1,5 +1,28 @@
+import os
 import sys
+import logging
+import traceback
+from pathlib import Path
 from urllib.parse import quote_plus
+
+# Use the software rendering path initially to avoid common Qt WebEngine GPU
+# driver crashes on some Windows systems. This must be set before Qt imports.
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu --disable-gpu-compositing")
+
+def setup_diagnostics():
+    log_dir = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "SafariForWindows"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "crash.log"
+    logging.basicConfig(
+        filename=str(log_path),
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        encoding="utf-8",
+    )
+    def handle_exception(exc_type, exc_value, exc_tb):
+        logging.critical("Uncaught Python exception", exc_info=(exc_type, exc_value, exc_tb))
+    sys.excepthook = handle_exception
+    return log_path
 
 from PyQt6.QtCore import Qt, QUrl, QSize, QEvent
 from PyQt6.QtGui import QColor, QFont, QPalette, QAction
@@ -213,11 +236,24 @@ class SafariBrowser(QMainWindow):
         view.iconChanged.connect(lambda v=view: self.update_icon(v))
         view.loadProgress.connect(lambda p, v=view: self.update_progress(p, v))
         view.loadFinished.connect(lambda ok, v=view: self.update_nav(v))
+        view.renderProcessTerminated.connect(
+            lambda status, code, v=view: self.renderer_terminated(v, status, code)
+        )
         if url:
             view.setUrl(QUrl(url))
         else:
             view.setHtml(start_page(self.dark), QUrl("https://start.local/"))
         return view
+
+    def renderer_terminated(self, view, status, exit_code):
+        logging.error(
+            "WebEngine renderer terminated: status=%s exit_code=%s url=%s",
+            status, exit_code, view.url().toString()
+        )
+        if view == self.current_browser():
+            self.status.setText(
+                f"Web page process stopped (code {exit_code}). Try Reload."
+            )
 
     def open_popup_tab(self):
         view = self.add_tab()
@@ -408,7 +444,11 @@ class SafariBrowser(QMainWindow):
 
 
 def main():
+    log_path = setup_diagnostics()
+    logging.info("Starting %s", APP_NAME)
     app = QApplication(sys.argv)
+    app.aboutToQuit.connect(lambda: logging.info("Application is shutting down normally"))
+    logging.info("Qt application initialized; diagnostics: %s", log_path)
     app.setApplicationName(APP_NAME)
     app.setFont(QFont("Segoe UI", 10))
     window = SafariBrowser()
