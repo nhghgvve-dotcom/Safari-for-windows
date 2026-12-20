@@ -1,0 +1,25 @@
+# WebKit checkout and build products
+/upstream/
+/WebKitBuild/
+/WebKitLibraries/
+/build/
+/dist/
+
+# IDE and local tooling
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.VC.db
+*.VC.VC.opendb
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
