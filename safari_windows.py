@@ -335,28 +335,42 @@ class SafariBrowser(QMainWindow):
         )
 
     def apply_theme(self):
+        # Safari-inspired Tahoe chrome while retaining native Windows
+        # non-client decorations so WacOS can theme the title bar.
         if self.dark:
-            bg, bar, panel, field, fg, line = "#202026", "rgba(39,39,46,245)", "#292930", "#34343c", "#f4f4f7", "#414149"
+            bg, bar, panel, field, fg, muted, line = (
+                "#1c1c20", "rgba(38,38,43,248)", "#242429",
+                "#303036", "#f5f5f7", "#a5a5ad", "#3b3b42"
+            )
         else:
-            bg, bar, panel, field, fg, line = "#f4f4f7", "rgba(250,250,252,245)", "#eeeeF2", "#e8e8ed", "#25252b", "#d9d9e0"
+            bg, bar, panel, field, fg, muted, line = (
+                "#f5f5f7", "rgba(250,250,252,248)", "#ededf1",
+                "#e7e7ec", "#242429", "#777780", "#d8d8df"
+            )
         self.setStyleSheet(f"""
             QMainWindow{{background:{bg};color:{fg};}}
-            QFrame#toolbar{{background:{bar};border-bottom:1px solid {line};}}
-            QToolButton#toolbarButton{{color:{fg};background:transparent;border:0;border-radius:9px;font-size:20px;}}
-            QToolButton#toolbarButton:hover{{background:rgba(130,130,150,.17);}}
-            QToolButton#toolbarButton:disabled{{color:#99999f;}}
-            QLineEdit#address{{background:{field};color:{fg};border:1px solid {line};border-radius:11px;padding:8px 14px;font-size:13px;}}
+            QFrame#toolbar{{background:{bar};border:0;border-bottom:1px solid {line};}}
+            QToolButton#toolbarButton{{color:{fg};background:transparent;border:0;border-radius:9px;font-size:18px;font-weight:400;}}
+            QToolButton#toolbarButton:hover{{background:rgba(125,125,145,.17);}}
+            QToolButton#toolbarButton:disabled{{color:{muted};}}
+            QLineEdit#address{{background:{field};color:{fg};border:1px solid {line};border-radius:13px;padding:8px 16px;font-size:13px;selection-background-color:#8b8b98;}}
+            QLineEdit#address:focus{{background:{field};border:1px solid #9999a5;}}
             QTabWidget#tabs::pane{{border:0;background:{bg};}}
-            QTabBar::tab{{background:{bg};color:{fg};padding:9px 18px;margin:3px 3px 0 3px;border-radius:9px 9px 0 0;min-width:95px;max-width:190px;font-size:12px;}}
-            QTabBar::tab:selected{{background:{field};}}
-            QTabBar::tab:hover{{background:rgba(130,130,150,.18);}}
+            QTabBar{{background:{bar};qproperty-drawBase:0;}}
+            QTabBar::tab{{background:transparent;color:{muted};padding:8px 18px;margin:5px 3px 4px 3px;border:1px solid transparent;border-radius:10px;min-width:100px;max-width:210px;font-size:12px;}}
+            QTabBar::tab:selected{{background:{field};color:{fg};border:1px solid {line};}}
+            QTabBar::tab:hover:!selected{{background:rgba(130,130,150,.12);color:{fg};}}
+            QTabBar::close-button{{image:none;}}
             QFrame#sidebar{{background:{panel};border-right:1px solid {line};}}
             QListWidget{{background:transparent;color:{fg};border:0;outline:0;}}
-            QListWidget::item{{padding:10px;border-radius:8px;}}
-            QListWidget::item:hover{{background:rgba(130,130,150,.18);}}
-            QLabel#status{{background:{panel};color:{fg};border-top:1px solid {line};font-size:11px;}}
-            QMenu{{background:{panel};color:{fg};border:1px solid {line};}}
+            QListWidget::item{{padding:10px;border-radius:9px;}}
+            QListWidget::item:hover{{background:rgba(130,130,150,.16);}}
+            QLabel#status{{background:{panel};color:{muted};border:0;font-size:10px;padding:2px 10px;}}
+            QMenu{{background:{panel};color:{fg};border:1px solid {line};padding:5px;}}
+            QMenu::item{{padding:7px 24px;border-radius:6px;}}
+            QMenu::item:selected{{background:rgba(130,130,150,.2);}}
         """)
+        self.toolbar.setFixedHeight(58)
 
     def toggle_theme(self):
         self.dark = not self.dark
