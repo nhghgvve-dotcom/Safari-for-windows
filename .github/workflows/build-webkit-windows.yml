@@ -1,0 +1,62 @@
+name: Build WebKit for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-webkit-windows.yml"
+      - "scripts/**"
+      - "docs/BUILDING-WINDOWS.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile WebKit Windows port
+    runs-on: windows-2022
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out Safari for Windows project
+        uses: actions/checkout@v4
+
+      - name: Install WebKit build dependencies
+        shell: pwsh
+        run: |
+          choco install -y xampp-81 python311 ruby git cmake gperf llvm ninja --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
+
+      - name: Prepare WebKit source
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\xampp\perl\bin;C:\Program Files\CMake\bin;C:\Program Files\LLVM\bin;C:\Program Files (x86)\GnuWin32\bin;C:\Python311;C:\Python311\Scripts;C:\Program Files\Git\cmd;C:\Program Files\Ninja;" + $env:PATH
+          git config --global core.autocrlf input
+          ./scripts/prepare-webkit.ps1
+
+      - name: Build WebKit and MiniBrowser
+        shell: pwsh
+        working-directory: upstream/WebKit
+        run: |
+          $env:PATH = "C:\xampp\apache\bin;C:\xampp\perl\bin;C:\Program Files\CMake\bin;C:\Program Files\LLVM\bin;C:\Program Files (x86)\GnuWin32\bin;C:\Python311;C:\Python311\Scripts;C:\Ruby32-x64\bin;C:\Program Files\Git\cmd;C:\Program Files\Ninja;" + $env:PATH
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -property installationPath
+          if (-not $vsPath) { throw "Visual Studio installation was not found." }
+          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvars64.bat"
+          $env:CC = "clang-cl"
+          $env:CXX = "clang-cl"
+          $env:WEBKIT_LIBRARIES = "$PWD\WebKitLibraries\win"
+          $command = 'call "' + $vcvars + '" && perl Tools/Scripts/build-webkit --release'
+          cmd.exe /d /s /c $command
+          if ($LASTEXITCODE -ne 0) { throw "WebKit build failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path "WebKitBuild\Release\bin64\MiniBrowser.exe")) {
+            throw "Build completed without the expected MiniBrowser.exe."
+          }
+
+      - name: Upload WebKit MiniBrowser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebKit-Windows-MiniBrowser
+          path: upstream/WebKit/WebKitBuild/Release/bin64/
+          if-no-files-found: error
+          retention-days: 7
