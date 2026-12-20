@@ -24,14 +24,14 @@ def setup_diagnostics():
     sys.excepthook = handle_exception
     return log_path
 
-from PyQt6.QtCore import Qt, QUrl, QSize, QEvent, QByteArray
+from PyQt6.QtCore import Qt, QUrl, QSize, QEvent, QByteArray, QSettings
 from PyQt6.QtGui import QColor, QFont, QPalette, QAction, QIcon, QPixmap, QPainter
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLineEdit, QTabWidget, QToolButton, QLabel, QFrame,
     QListWidget, QListWidgetItem, QSplitter, QMenu, QFileDialog,
-    QMessageBox, QProgressBar, QSizePolicy
+    QMessageBox, QProgressBar, QSizePolicy, QInputDialog
 )
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineDownloadRequest
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -100,6 +100,9 @@ class SafariBrowser(QMainWindow):
         super().__init__()
         self.dark = QApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
         self.sidebar_open = False
+        self.settings = QSettings('LivingRoomStudios', 'SafariForWindows')
+        self.bookmarks = self.settings.value('bookmarks', [], type=list)
+        self.download_items = []
         self.setWindowTitle(APP_NAME)
         self.resize(1440, 900)
         self.setMinimumSize(850, 560)
@@ -174,10 +177,16 @@ class SafariBrowser(QMainWindow):
 
         self.reload_button = self.button("", "Reload", self.reload_page, icon='<path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 1-2.3-5.7L20 12"/>')
         row.addWidget(self.reload_button)
+        self.home_button = self.button("", "Start Page", self.go_home, icon='<path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/>')
+        row.addWidget(self.home_button)
+        self.bookmark_button = self.button("", "Add bookmark", self.add_bookmark, icon='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>')
+        row.addWidget(self.bookmark_button)
+        self.download_button = self.button("", "Downloads", self.show_downloads, icon='<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>')
+        row.addWidget(self.download_button)
         self.share_button = self.button("", "Share page", self.share_page, icon='<path d="M12 16V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')
         row.addWidget(self.share_button)
-        self.theme_button = self.button("", "Toggle light/dark appearance", self.toggle_theme, icon='<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z"/>')
-        row.addWidget(self.theme_button)
+        self.page_menu_button = self.button("•••", "Page menu", self.show_page_menu, width=38)
+        row.addWidget(self.page_menu_button)
         self.new_button = self.button("", "New tab", self.add_tab, icon='<path d="M12 5v14M5 12h14"/>')
         row.addWidget(self.new_button)
 
@@ -190,16 +199,17 @@ class SafariBrowser(QMainWindow):
         self.sidebar.setObjectName("sidebar")
         side_layout = QVBoxLayout(self.sidebar)
         side_layout.setContentsMargins(13, 15, 13, 12)
-        side_layout.addWidget(QLabel("Favorites"))
+        side_layout.addWidget(QLabel("Tab Groups"))
+        self.group_list = QListWidget()
+        self.group_list.addItem("  Personal")
+        side_layout.addWidget(self.group_list)
+        side_layout.addWidget(QLabel("Bookmarks"))
         self.favorite_list = QListWidget()
-        for name, url, icon in FAVORITES:
-            item = QListWidgetItem(f"{icon}    {name}")
-            item.setData(Qt.ItemDataRole.UserRole, url)
-            self.favorite_list.addItem(item)
         self.favorite_list.itemActivated.connect(
             lambda item: self.current_browser().setUrl(QUrl(item.data(Qt.ItemDataRole.UserRole)))
         )
         side_layout.addWidget(self.favorite_list)
+        self.refresh_bookmarks()
         self.sidebar.setMinimumWidth(190)
         self.sidebar.setMaximumWidth(260)
         self.sidebar.hide()
@@ -221,6 +231,7 @@ class SafariBrowser(QMainWindow):
         self.status.setObjectName("status")
         self.status.setContentsMargins(12, 4, 12, 4)
         self.root_layout.addWidget(self.status)
+        self.status.hide()
 
     def current_browser(self):
         return self.tabs.currentWidget()
@@ -310,6 +321,65 @@ class SafariBrowser(QMainWindow):
         self.address.setText("" if view.url().toString() == "about:blank" else view.url().toString())
         self.update_nav(view)
 
+    def refresh_bookmarks(self):
+        if not hasattr(self, "favorite_list"):
+            return
+        self.favorite_list.clear()
+        for entry in self.bookmarks:
+            if isinstance(entry, dict) and entry.get("url"):
+                item = QListWidgetItem("  " + entry.get("title", entry["url"]))
+                item.setData(Qt.ItemDataRole.UserRole, entry["url"])
+                self.favorite_list.addItem(item)
+
+    def add_bookmark(self):
+        view = self.current_browser()
+        url = view.url().toString()
+        if not url or url.startswith("https://start.local"):
+            return
+        if any(isinstance(x, dict) and x.get("url") == url for x in self.bookmarks):
+            return
+        self.bookmarks.append({"title": view.title() or url, "url": url})
+        self.settings.setValue("bookmarks", self.bookmarks)
+        self.refresh_bookmarks()
+        self.status.setText("Bookmark Added")
+
+    def go_home(self):
+        self.current_browser().setHtml(start_page(self.dark), QUrl("https://start.local/"))
+
+    def show_downloads(self):
+        menu = QMenu(self)
+        if not self.download_items:
+            empty = menu.addAction("No downloads")
+            empty.setEnabled(False)
+        for name, path, state in self.download_items[-12:]:
+            action = menu.addAction(name + " — " + state)
+            action.setToolTip(path)
+            action.triggered.connect(lambda checked=False, p=path: os.startfile(p) if os.path.exists(p) else None)
+        menu.exec(self.download_button.mapToGlobal(self.download_button.rect().bottomLeft()))
+
+    def show_page_menu(self):
+        menu = QMenu(self)
+        zoom_in = menu.addAction("Zoom In")
+        zoom_out = menu.addAction("Zoom Out")
+        zoom_reset = menu.addAction("Actual Size")
+        menu.addSeparator()
+        find_action = menu.addAction("Find on Page…")
+        copy_action = menu.addAction("Copy Page Link")
+        chosen = menu.exec(self.page_menu_button.mapToGlobal(self.page_menu_button.rect().bottomLeft()))
+        view = self.current_browser()
+        if chosen == zoom_in:
+            view.setZoomFactor(min(3.0, view.zoomFactor() + 0.1))
+        elif chosen == zoom_out:
+            view.setZoomFactor(max(0.5, view.zoomFactor() - 0.1))
+        elif chosen == zoom_reset:
+            view.setZoomFactor(1.0)
+        elif chosen == find_action:
+            term, ok = QInputDialog.getText(self, "Find on Page", "Find:")
+            if ok and term:
+                view.findText(term)
+        elif chosen == copy_action:
+            QApplication.clipboard().setText(view.url().toString())
+
     def go_back(self):
         self.current_browser().back()
 
@@ -325,7 +395,7 @@ class SafariBrowser(QMainWindow):
     def toggle_sidebar(self):
         self.sidebar_open = not self.sidebar_open
         self.sidebar.setVisible(self.sidebar_open)
-        self.sidebar_button.setText("☷" if self.sidebar_open else "☰")
+        self.sidebar_button.setToolTip("Hide sidebar" if self.sidebar_open else "Show sidebar")
 
     def share_page(self):
         menu = QMenu(self)
@@ -345,10 +415,15 @@ class SafariBrowser(QMainWindow):
         download.setDownloadDirectory(os.path.dirname(path))
         download.setDownloadFileName(os.path.basename(path))
         download.accept()
+        self.download_items.append((suggested, path, "Downloading"))
         self.status.setText(f"Downloading {suggested}…")
-        download.isFinishedChanged.connect(
-            lambda: self.status.setText(f"Finished: {suggested}") if download.isFinished() else None
-        )
+        def finished():
+            state = "Finished" if download.state() == QWebEngineDownloadRequest.DownloadState.DownloadCompleted else "Failed"
+            for i, entry in enumerate(self.download_items):
+                if entry[1] == path:
+                    self.download_items[i] = (suggested, path, state)
+            self.status.setText(state + ": " + suggested)
+        download.isFinishedChanged.connect(finished)
 
     def apply_theme(self):
         # Safari-inspired Tahoe chrome while retaining native Windows
@@ -390,7 +465,7 @@ class SafariBrowser(QMainWindow):
             QTabBar::tab {{
                 background:transparent; color:{muted}; padding:9px 22px;
                 margin:5px 3px 5px 3px; border:1px solid transparent;
-                border-radius:12px; min-width:105px; max-width:230px;
+                border-radius:15px; min-width:105px; max-width:230px;
                 font-size:12px;
             }}
             QTabBar::tab:selected {{
